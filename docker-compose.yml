@@ -55,6 +55,7 @@ services:
 
   app:
     profiles: ['app']
+    image: open-telemed
     build:
       context: .
       target: production
@@ -70,7 +71,7 @@ services:
       - uploads:/app/storage
     ports:
       - '3333:3333'
-    environment:
+    environment: &app-environment
       TZ: UTC
       NODE_ENV: production
       PORT: 3333
@@ -118,6 +119,29 @@ services:
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Open Telemed}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
+
+  # Delivers the signed consultation webhooks. The queue listener never exits on SIGTERM; SIGINT
+  # stops it at once and an interrupted delivery is retried (receivers deduplicate by event_id).
+  worker:
+    profiles: ['app']
+    image: open-telemed
+    restart: unless-stopped
+    init: true
+    stop_signal: SIGINT
+    command: ['node', 'ace.js', 'queue:listen', '--queue=consultation-webhooks']
+    depends_on:
+      - app
+    environment: *app-environment
+
+  # Re-enqueues lost webhooks, retries video closures and prunes expired assertion markers.
+  maintenance:
+    profiles: ['app']
+    image: open-telemed
+    restart: unless-stopped
+    command: ['node', 'ace.js', 'telemed:maintenance', '--interval=60']
+    depends_on:
+      - app
+    environment: *app-environment
 
 volumes:
   pgdata:
