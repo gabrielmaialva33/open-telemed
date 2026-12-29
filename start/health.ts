@@ -8,7 +8,9 @@ import { DbCheck, DbConnectionCountCheck } from '@adonisjs/lucid/database'
 import { RedisCheck } from '@adonisjs/redis'
 import redis from '@adonisjs/redis/services/main'
 import db from '@adonisjs/lucid/services/db'
+import limiter from '@adonisjs/limiter/services/main'
 import { OutboxCheck } from '#modules/health/checks/outbox_check'
+import { RateLimiterCheck } from '#modules/health/checks/rate_limiter_check'
 
 export const healthChecks = new HealthChecks().register([
   new DiskSpaceCheck(),
@@ -23,6 +25,7 @@ export const healthChecks = new HealthChecks().register([
   new MemoryRSSCheck().warnWhenExceedsPercentage(70).failWhenExceedsPercentage(85),
 
   new RedisCheck(redis.connection()),
+  new RateLimiterCheck(limiter.use({ requests: 1, duration: '1 minute' })),
   new DbCheck(db.connection()),
   new DbConnectionCountCheck(db.connection()),
   new OutboxCheck(),
