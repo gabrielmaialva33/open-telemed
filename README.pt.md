@@ -7,7 +7,7 @@
   <a href="https://adonisjs.com/"><img height="28" alt="AdonisJS 7" src="https://img.shields.io/badge/AdonisJS-7-5A45FF?style=flat&logo=adonisjs&logoColor=white&labelColor=1e293b"></a>
   <a href="https://react.dev/"><img height="28" alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=white&labelColor=1e293b"></a>
   <a href="https://inertiajs.com/"><img height="28" alt="Inertia 3" src="https://img.shields.io/badge/Inertia-3-9553E9?style=flat&logo=inertia&logoColor=white&labelColor=1e293b"></a>
-  <a href="https://livekit.io/"><img height="28" alt="LiveKit 1.13" src="https://img.shields.io/badge/LiveKit-1.13-14B8A6?style=flat&logo=webrtc&logoColor=white&labelColor=1e293b"></a>
+  <a href="https://livekit.io/"><img height="28" alt="LiveKit 1.14" src="https://img.shields.io/badge/LiveKit-1.14-14B8A6?style=flat&logo=webrtc&logoColor=white&labelColor=1e293b"></a>
   <a href="https://www.typescriptlang.org/"><img height="28" alt="TypeScript 7" src="https://img.shields.io/badge/TypeScript-7-3178C6?style=flat&logo=typescript&logoColor=white&labelColor=1e293b"></a>
   <a href="https://tailwindcss.com/"><img height="28" alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat&logo=tailwindcss&logoColor=white&labelColor=1e293b"></a>
   <a href="package.json"><img height="28" alt="versão 0.1.0" src="https://img.shields.io/badge/vers%C3%A3o-0.1.0-0F766E?style=flat&labelColor=1e293b"></a>
@@ -65,7 +65,7 @@ backend; o painel do open-telemed fica para operação da plataforma.
 | **Runtime**  | Node.js 24 LTS (`.nvmrc`), pnpm 11 (`packageManager`)                            |
 | **Backend**  | AdonisJS 7, Lucid, VineJS, Bull Queue, `livekit-server-sdk`                      |
 | **Frontend** | React 19, Inertia 3, Tailwind CSS 4, `@livekit/components-react`                 |
-| **Vídeo**    | LiveKit SFU 1.13 (self-hosted) ou LiveKit Cloud, WebRTC                          |
+| **Vídeo**    | LiveKit SFU 1.14 (self-hosted) ou LiveKit Cloud, WebRTC                          |
 | **Dados**    | PostgreSQL e Redis (cache, rate limit e fila)                                    |
 | **API**      | Redoc em `/docs` e spec em [`docs/openapi.yaml`](docs/openapi.yaml)              |
 | **Base**     | [adonis-web-kit](https://github.com/gabrielmaialva33/adonis-web-kit): auth, tenants N:N, RBAC, auditoria |
