@@ -6,7 +6,7 @@
   "type": "module",
   "license": "AGPL-3.0-only",
   "author": "Gabriel Maia <gabrielmaialva33@gmail.com>",
-  "packageManager": "pnpm@11.22.0",
+  "packageManager": "pnpm@11.29.1",
   "engines": {
     "node": ">=24 <25",
     "pnpm": ">=11 <12"
