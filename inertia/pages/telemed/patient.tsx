@@ -1,5 +1,5 @@
 import { consumePatientLinkSecret } from '~/components/telemed/patient_link_secret'
-import { Head, usePage } from '@inertiajs/react'
+import { Head, router, usePage } from '@inertiajs/react'
 import { useEffect, useRef, useState } from 'react'
 import { Clock3, ShieldCheck, Video } from 'lucide-react'
 import { brandStyle, ClinicBrand, LegalFooter } from '~/components/telemed/clinic_layout'
@@ -50,20 +50,21 @@ export default function PatientPage({ clinic: initialClinic }: { clinic: Clinic 
   useEffect(() => {
     if (initialized.current) return
     initialized.current = true
+    // app.tsx already removed the secret from the address bar and browser history.
     const secret = consumePatientLinkSecret()
-    // Remove the bearer link from browser history before fetching any media.
-    window.history.replaceState(null, '', window.location.pathname)
     const request = secret
       ? telemedRequest<PatientState>(`${base}/session`, { secret })
       : telemedRequest<PatientState>(endpoint('state'))
     void request
       .then((data) => {
         consultationId.current = String(data.consultation.id)
-        window.history.replaceState(
-          window.history.state,
-          '',
-          `${path}?consultation_id=${data.consultation.id}`
-        )
+        // Inertia writes its initial URL asynchronously. Going through its router keeps
+        // that write from landing last and dropping the id a reload depends on.
+        router.replace({
+          url: `${path}?consultation_id=${data.consultation.id}`,
+          preserveState: true,
+          preserveScroll: true,
+        })
         setState(data)
         setClinic(data.clinic)
       })

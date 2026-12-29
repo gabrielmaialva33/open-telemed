@@ -6,6 +6,7 @@ import PatientPage from '~/pages/telemed/patient'
 
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
+  router: { replace: ({ url }: { url: string }) => window.history.replaceState(null, '', url) },
   usePage: () => ({ url: '/t/aurora/c?consultation_id=42', props: {} }),
 }))
 vi.mock('~/components/telemed/clinic_layout', () => ({
