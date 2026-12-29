@@ -210,15 +210,21 @@ conclusão clínica não comprova revogação da mídia.
 
 A lista completa e os payloads estão no [`docs/openapi.yaml`](docs/openapi.yaml) e em `/docs`.
 
-**Webhooks.** Cada mudança de status sai num POST JSON assinado em HMAC-SHA256 (`X-OpenTelemed-Signature`). São até 6
-tentativas com backoff exponencial. Verifique sobre **`X-OpenTelemed-Timestamp + '.' + corpo bruto`**, confira o timestamp
-em ±300 segundos e deduplique por `event_id` (`id` é seu alias legado). Concilie eventos fora de ordem pela `revision`
+**Webhooks.** Cada mudança de status sai num POST JSON assinado em HMAC-SHA256 (`X-OpenTelemed-Signature`). São até 10
+tentativas com backoff exponencial (cerca de 43 minutos). Verifique sobre
+**`X-OpenTelemed-Timestamp + '.' + corpo bruto`**, confira o timestamp em ±300 segundos e deduplique por `event_id` (`id` é seu alias legado). Concilie eventos fora de ordem pela `revision`
 da consulta. A entrega roda na fila:
 
 ```bash
 pnpm ace queue:listen --queue=consultation-webhooks
-pnpm ace telemed:dispatch-webhooks   # recupera eventos que não chegaram à fila (agende)
+pnpm ace telemed:maintenance --interval=60   # recupera eventos perdidos, repete fechamentos de vídeo, limpa marcadores
+pnpm ace telemed:dispatch-webhooks --exhausted   # após queda do integrador: repete entregas que desistiram
 ```
+
+Os dois processos sobem como `worker` e `maintenance` no perfil `app` do Compose. Sem `--interval`, o comando de
+manutenção roda uma vez, para uso em cron. `GET /api/v1/health` mostra um aviso quando webhooks ou fechamentos de vídeo
+ficam pendentes por mais de 15 minutos. Pare o worker com SIGINT: ele ignora SIGTERM, e uma entrega interrompida é
+reenviada.
 
 O LiveKit avisa entradas e saídas em `POST /webhooks/livekit`, validado com o `WebhookReceiver`.
 

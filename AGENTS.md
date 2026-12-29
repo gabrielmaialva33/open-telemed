@@ -44,8 +44,8 @@ pnpm test:ui inertia/tests/telemed/consent_form.test.tsx -t "<name>"
 
 Operational commands (`commands/`): `permission:sync`, `telemed:dispatch-webhooks`,
 `telemed:close-videos`, `telemed:configure-headless`, `telemed:map-doctor`,
-`telemed:prune-assertions`. Webhook delivery needs a worker:
-`pnpm ace queue:listen --queue=consultation-webhooks`.
+`telemed:prune-assertions`. `telemed:maintenance` runs the recovery ones together (`--interval=60` keeps
+it running). Webhook delivery needs a worker: `pnpm ace queue:listen --queue=consultation-webhooks`.
 
 ## Code layout rules
 
@@ -82,8 +82,9 @@ Every transition follows the same pattern, and new ones must too:
    callback; the check made before the transaction can be stale.
 3. Mutate, then call `ConsultationEventService.status()` in the same transaction. It bumps
    `revision`, writes the audit log and inserts the webhook into the `webhook_deliveries` outbox.
-4. After commit, call `dispatchPending()` to enqueue deliveries. A failed enqueue stays in the
-   outbox for `telemed:dispatch-webhooks`.
+4. After commit, call `dispatchPending({ consultationId })`. It never throws and waits at most 2 s for
+   the queue; what is left stays in the outbox for `telemed:maintenance`. Deliveries that used up
+   `WEBHOOK_MAX_ATTEMPTS` are skipped until `telemed:dispatch-webhooks --exhausted`.
 
 **Immutable records.** `ClinicalRecordService` freezes `professional_snapshot` at admission (or at a
 no-show decision) and `outcome_author` at the end. PostgreSQL triggers reject changes to those, to

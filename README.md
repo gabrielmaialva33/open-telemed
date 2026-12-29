@@ -212,14 +212,19 @@ clinical completion does not prove media revocation.
 The full list and payloads are in [`docs/openapi.yaml`](docs/openapi.yaml) and at `/docs`.
 
 **Webhooks.** Every status change goes out as a JSON POST signed with HMAC-SHA256 (`X-OpenTelemed-Signature`), with up
-to 6 attempts and exponential backoff. Verify it over **`X-OpenTelemed-Timestamp + '.' + raw body`**, check the timestamp
+to 10 attempts and exponential backoff (about 43 minutes). Verify it over **`X-OpenTelemed-Timestamp + '.' + raw body`**, check the timestamp
 within ±300 seconds and deduplicate by `event_id` (`id` is its legacy alias). Reconcile out-of-order events by consultation
 `revision`. Delivery runs on the queue:
 
 ```bash
 pnpm ace queue:listen --queue=consultation-webhooks
-pnpm ace telemed:dispatch-webhooks   # recovers events that never reached the queue (schedule it)
+pnpm ace telemed:maintenance --interval=60   # recovers lost events, retries video closures, prunes markers
+pnpm ace telemed:dispatch-webhooks --exhausted   # after an integrator outage: retry deliveries that gave up
 ```
+
+Both processes run as `worker` and `maintenance` in the `app` Compose profile. Without `--interval`, the maintenance
+command runs once, for cron. `GET /api/v1/health` shows a warning when webhooks or video closures stay pending for over
+15 minutes. Stop the worker with SIGINT: it ignores SIGTERM, and an interrupted delivery is sent again.
 
 LiveKit reports joins and leaves to `POST /webhooks/livekit`, verified with its `WebhookReceiver`.
 

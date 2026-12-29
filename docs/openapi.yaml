@@ -36,8 +36,8 @@ info:
     atomically with effects. Timestamp alone cannot prevent replay within the
     window. Retries reuse event_id/body and recalculate timestamp/signature.
     Delivery can be duplicated or out of order; reconcile current state using
-    GET. Return 2xx after durable persistence. Six attempts, exponential backoff
-    starting at 1 second, 10-second timeout, no redirects. Exhausted retries
+    GET. Return 2xx after durable persistence. Ten attempts, exponential backoff
+    starting at 5 seconds, 10-second timeout, no redirects. Exhausted retries
     require operator intervention. Drain the outbox before rotating secrets;
     each delivery retains its encrypted secret.
   contact:
