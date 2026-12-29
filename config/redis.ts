@@ -22,9 +22,12 @@ const redisConfig = defineConfig({
       password: env.get('REDIS_PASSWORD') || undefined,
       db: env.get('REDIS_DB', 0),
       keyPrefix: '',
+      // Never give up: returning null would leave the process without Redis until a restart.
       retryStrategy(times) {
-        return times > 10 ? null : times * 50
+        return Math.min(times * 50, 1000)
       },
+      // Fail commands after a few seconds of outage instead of holding requests.
+      maxRetriesPerRequest: 3,
     },
   },
 })
