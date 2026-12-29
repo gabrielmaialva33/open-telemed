@@ -8,6 +8,7 @@ import { DbCheck, DbConnectionCountCheck } from '@adonisjs/lucid/database'
 import { RedisCheck } from '@adonisjs/redis'
 import redis from '@adonisjs/redis/services/main'
 import db from '@adonisjs/lucid/services/db'
+import { OutboxCheck } from '#modules/health/checks/outbox_check'
 
 export const healthChecks = new HealthChecks().register([
   new DiskSpaceCheck(),
@@ -24,4 +25,5 @@ export const healthChecks = new HealthChecks().register([
   new RedisCheck(redis.connection()),
   new DbCheck(db.connection()),
   new DbConnectionCountCheck(db.connection()),
+  new OutboxCheck(),
 ])
