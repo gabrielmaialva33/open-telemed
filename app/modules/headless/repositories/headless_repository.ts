@@ -31,4 +31,12 @@ export default class HeadlessRepository {
       .returning('nonce')
     return rows.length === 1
   }
+  /** Replay markers are useless once expired; the extra minute covers clock skew. */
+  async pruneNonces() {
+    const deleted = await db
+      .from('headless_nonces')
+      .where('expires_at', '<', new Date(Date.now() - 60000))
+      .delete()
+    return Number(deleted)
+  }
 }
