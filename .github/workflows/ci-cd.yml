@@ -16,14 +16,14 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_USER: postgres
-          POSTGRES_DB: db_testing
+          POSTGRES_DB: open_telemed_test
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U postgres"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
         ports:
-          - 5432:5432
+          - 5434:5432
 
       redis:
         image: redis:7
@@ -33,21 +33,19 @@ jobs:
           --health-timeout 5s
           --health-retries 5
         ports:
-          - 6379:6379
+          - 6381:6379
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # pnpm 11 is required: pnpm-workspace.yaml uses the `allowBuilds` format
       # (pnpm 11) to whitelist native build scripts (argon2, better-sqlite3).
       - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11.22.0
+        uses: pnpm/action-setup@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -60,6 +58,11 @@ jobs:
           cp .env.test .env
           mkdir -p tmp
 
+      # The consultation browser spec joins a real room. Service containers cannot
+      # override the image command, so LiveKit starts from docker-compose.yml.
+      - name: Start LiveKit
+        run: docker compose up -d livekit
+
       # Browser suite (tests/browser/**) uses Playwright/Chromium.
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
@@ -71,7 +74,7 @@ jobs:
         run: pnpm typecheck
 
       # Migrations run automatically in the Japa test setup; Postgres + Redis
-      # come from the services above (.env.test points at localhost).
+      # come from the services above, on the ports .env.test expects.
       - name: Backend tests (unit + functional + browser)
         run: pnpm test:e2e
 
