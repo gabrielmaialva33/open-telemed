@@ -38,14 +38,14 @@ services:
       retries: 5
 
   mailpit:
-    image: axllent/mailpit:v1.30.4
+    image: axllent/mailpit:v1.35.1
     restart: unless-stopped
     ports:
       - '1026:1025'
       - '8026:8025'
 
   livekit:
-    image: livekit/livekit-server:v1.13.11
+    image: livekit/livekit-server:v1.14.1
     restart: unless-stopped
     command: ['--dev', '--bind', '0.0.0.0', '--node-ip', '${LIVEKIT_NODE_IP:-127.0.0.1}']
     ports:
