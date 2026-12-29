@@ -145,7 +145,7 @@
     "edge.js": "^6.5.3",
     "embla-carousel-react": "^8.6.0",
     "file-saver": "^2.0.5",
-    "framer-motion": "^14.14.0",
+    "framer-motion": "^15.0.3",
     "input-otp": "^1.5.0",
     "jsonwebtoken": "^9.0.3",
     "livekit-client": "^2.26.3",
