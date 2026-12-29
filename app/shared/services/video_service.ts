@@ -10,7 +10,9 @@ export default class VideoService {
   readonly rooms = new RoomServiceClient(
     env.get('LIVEKIT_URL').replace(/^ws/, 'http'),
     env.get('LIVEKIT_API_KEY'),
-    env.get('LIVEKIT_API_SECRET')
+    env.get('LIVEKIT_API_SECRET'),
+    // Calls run while the consultation row is locked: bound how long a stalled provider holds it.
+    { requestTimeout: 5 }
   )
   readonly receiver = new WebhookReceiver(env.get('LIVEKIT_API_KEY'), env.get('LIVEKIT_API_SECRET'))
 

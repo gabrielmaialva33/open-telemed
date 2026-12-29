@@ -18,6 +18,10 @@ export default class extends BaseSchema {
       table.timestamp('completed_at', { useTz: true }).nullable().index()
       table.timestamp('created_at', { useTz: true }).notNullable()
     })
+    // Only unfinished rows are scanned, on every transition and health check.
+    this.schema.raw(
+      'CREATE INDEX video_closures_pending_index ON video_closures (created_at) WHERE completed_at IS NULL'
+    )
   }
 
   async down() {

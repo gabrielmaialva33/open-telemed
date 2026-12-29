@@ -25,7 +25,20 @@ export default class VideoClosureService {
       .merge({ completed_at: null, tokens_revoked: false })
   }
 
+  /**
+   * Safe after commit: the closure row is durable, so a failure here only leaves work for the
+   * next retry and must not turn a recorded clinical outcome into an error response.
+   */
   async attempt(tenantId: number, consultationId: number) {
+    try {
+      return await this.close(tenantId, consultationId)
+    } catch {
+      logger.error({ event: 'video_close_attempt_failed', consultationId }, 'Video closure pending')
+      return false
+    }
+  }
+
+  private close(tenantId: number, consultationId: number) {
     return db.transaction(async (trx) => {
       // Same lock order as finish/webhooks. A late join cannot be lost while completing
       // a previous attempt, and concurrent retry workers cannot process the same row.
