@@ -1,6 +1,6 @@
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
-import { consultationThrottle } from '#start/limiter'
+import { headlessClinicThrottle, headlessThrottle } from '#start/limiter'
 const Patient = () => import('#modules/headless/controllers/headless_patient_controller')
 const Doctor = () => import('#modules/headless/controllers/headless_doctor_controller')
 router
@@ -26,5 +26,6 @@ router
     },
     middleware.auth({ guards: ['api'] }),
     middleware.tenant({ required: true }),
-    consultationThrottle,
+    headlessClinicThrottle,
+    headlessThrottle,
   ])

@@ -218,6 +218,24 @@ export const verificationThrottle = limiter.define('verification-resend', (ctx) 
 export const consultationThrottle = limiter.define('telemed-api', (ctx) =>
   limiter.allowRequests(100).every('1 minute').usingKey(`telemed_api_${ctx.auth.user!.id}`)
 )
+
+/**
+ * An integrator serves its whole clinic with one service user, so a limit per user would make
+ * simultaneous consultations exhaust each other. Limit each patient session or doctor consultation,
+ * under a ceiling for the credential (sessions are client input and could be varied at will).
+ */
+export const headlessClinicThrottle = limiter.define('telemed-headless-clinic', (ctx) =>
+  limiter.allowRequests(3000).every('1 minute').usingKey(`headless_${ctx.auth.user!.id}`)
+)
+export const headlessThrottle = limiter.define('telemed-headless', (ctx) => {
+  const actor = ctx.params.id
+    ? `doctor_${ctx.params.id}`
+    : `patient_${ctx.request.header('x-patient-session') ?? 'exchange'}`
+  return limiter
+    .allowRequests(100)
+    .every('1 minute')
+    .usingKey(`headless_${requestDigest(String(ctx.auth.user!.id), actor)}`)
+})
 export const patientThrottle = limiter.define('telemed-patient', (ctx) =>
   limiter
     .allowRequests(90)

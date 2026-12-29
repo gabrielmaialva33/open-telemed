@@ -129,6 +129,26 @@ async function fixture() {
 test.group('Headless integration boundary', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
 
+  test('one busy patient never exhausts the limit of the rest of the clinic', async ({
+    client,
+    assert,
+  }) => {
+    const f = await fixture()
+    const poll = async (session: string) => {
+      const response = await client
+        .post(`${base}/patient/state`)
+        .header('x-tenant-id', String(f.tenant.id))
+        .header('x-patient-session', session)
+        .bearerToken(f.token)
+        .json({})
+      return response.status()
+    }
+    const busy = 'a'.repeat(43)
+    for (let i = 0; i < 100; i++) assert.notEqual(await poll(busy), 429)
+    assert.equal(await poll(busy), 429)
+    assert.notEqual(await poll('b'.repeat(43)), 429)
+  })
+
   test('BFF patient and delegated doctor complete a consultation without a second login', async ({
     client,
     assert,
