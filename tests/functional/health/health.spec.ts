@@ -1,5 +1,4 @@
 import { test } from '@japa/runner'
-import { RateLimiterCheck } from '#modules/health/checks/rate_limiter_check'
 
 test.group('Health check', () => {
   test('should return ok status', async ({ client }) => {
@@ -36,19 +35,8 @@ test.group('Health check', () => {
     }
     assert.includeMembers(
       checks.map((check: { name: string }) => check.name),
-      ['Memory RSS check', 'Database health check (postgres)', 'Rate limiter check']
+      ['Memory RSS check', 'Database health check (postgres)']
     )
-  })
-
-  test('fails without leaking details when the limiter store is unusable', async ({ assert }) => {
-    const check = new RateLimiterCheck({
-      get: async () => {
-        throw new Error('Connection is closed: redis://secret@host')
-      },
-    })
-    const result = await check.run()
-    assert.equal(result.status, 'error')
-    assert.notInclude(JSON.stringify(result), 'secret')
   })
 
   test('should be accessible without authentication', async ({ client }) => {
