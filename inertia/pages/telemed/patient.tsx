@@ -7,6 +7,7 @@ import { ConsentForm, type ConsentInput } from '~/components/telemed/consent_for
 import { DevicePreview } from '~/components/telemed/device_preview'
 import { VideoRoom } from '~/components/telemed/video_room'
 import { telemedRequest } from '~/components/telemed/api'
+import { usePolling } from '~/hooks/use_polling'
 import {
   outcomeLabels,
   type Clinic,
@@ -70,11 +71,10 @@ export default function PatientPage({ clinic: initialClinic }: { clinic: Clinic 
       })
       .catch((e: Error) => setError(e.message))
   }, [base])
-  useEffect(() => {
-    if (!state || ['ended', 'cancelled'].includes(state.consultation.status)) return
-    const id = setInterval(() => void refresh().catch((e: Error) => setError(e.message)), 2000)
-    return () => clearInterval(id)
-  }, [state?.consultation.status, base])
+  const connectionWarning = usePolling(
+    refresh,
+    Boolean(state) && !['ended', 'cancelled'].includes(state!.consultation.status)
+  )
   async function join() {
     setBusy(true)
     setError('')
@@ -147,9 +147,9 @@ export default function PatientPage({ clinic: initialClinic }: { clinic: Clinic 
             </li>
           ))}
         </ol>
-        {error && (
+        {(error || connectionWarning) && (
           <p role="alert" className="tm-error">
-            {error}
+            {error || connectionWarning}
           </p>
         )}
         {!state && !error && <p role="status">Carregando seu atendimento…</p>}

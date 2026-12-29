@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from '@inertiajs/react'
 import { CopyPatientLink } from '~/components/telemed/copy_patient_link'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '~/components/ui/dialog'
@@ -6,6 +6,7 @@ import { brandStyle } from '~/components/telemed/brand_style'
 import { ClinicLayout } from '~/components/telemed/clinic_layout'
 import { VideoRoom } from '~/components/telemed/video_room'
 import { telemedRequest } from '~/components/telemed/api'
+import { usePolling } from '~/hooks/use_polling'
 import {
   dateLabel,
   statusLabels,
@@ -42,11 +43,7 @@ export default function ConsultationPage({
     setC(data)
     if (['ended', 'cancelled'].includes(data.status)) setSession(null)
   }
-  useEffect(() => {
-    if (terminal) return
-    const timer = setInterval(() => void refresh().catch((e: Error) => setError(e.message)), 2000)
-    return () => clearInterval(timer)
-  }, [base, terminal])
+  const connectionWarning = usePolling(refresh, !terminal)
   async function action(name: string, payload: unknown = {}) {
     setBusy(true)
     setError('')
@@ -87,9 +84,9 @@ export default function ConsultationPage({
         </div>
         <span className={`status-badge ${c.status}`}>{statusLabels[c.status]}</span>
       </div>
-      {error && (
+      {(error || connectionWarning) && (
         <p className="tm-error" role="alert">
-          {error}
+          {error || connectionWarning}
         </p>
       )}
       {canAttend && session && <VideoRoom session={session} onLeave={() => setSession(null)} />}
