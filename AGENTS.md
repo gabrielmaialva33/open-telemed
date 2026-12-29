@@ -36,6 +36,9 @@ pnpm test:ui inertia/tests/telemed/consent_form.test.tsx -t "<name>"
   `.env.test.local`, or shell variables, which win) only at disposable instances.
 - The browser suite needs `pnpm exec playwright install chromium`, and
   `tests/browser/telemed/` needs a reachable LiveKit server (it uses fake media devices).
+- Suites running at the same time each need their own database, Redis, `PORT`, LiveKit server (room
+  names repeat across databases) and `VITE_HMR_PORT`. A shared Vite port fails the browser suite with
+  "WebSocket closed without opened."
 - `pnpm format` rewrites the whole repo; prefer `pnpm exec prettier --write <files>`.
   `lint:fix` skips `inertia/`, `commands/` and `database/`.
 - `typescript` is aliased to TS 6 because typescript-eslint cannot use the TS 7 API; TS 7 is
