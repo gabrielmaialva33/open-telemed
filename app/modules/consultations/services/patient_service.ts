@@ -202,7 +202,7 @@ export default class PatientService {
       })
       await this.events.status(locked, trx)
     })
-    await this.events.dispatchPending()
+    await this.events.dispatchPending({ consultationId: c.id })
     await c.refresh()
     return this.state(
       ctx,

@@ -151,7 +151,7 @@ export default class ConsultationService {
       await this.events.status(consultation, trx, ctx.auth.getUserOrFail().id)
       return { consultation, patientUrl: await this.issueLink(consultation, trx), created: true }
     })
-    await this.events.dispatchPending()
+    await this.events.dispatchPending({ consultationId: result.consultation.id })
     return {
       created: result.created,
       consultation: await this.record(result.consultation),
@@ -231,7 +231,7 @@ export default class ConsultationService {
       await this.events.status(locked, trx, ctx.auth.getUserOrFail().id, 'consultation.updated')
       return locked
     })
-    await this.events.dispatchPending()
+    await this.events.dispatchPending({ consultationId: c.id })
     return this.record(result)
   }
 
@@ -264,7 +264,7 @@ export default class ConsultationService {
       await this.events.status(locked, trx, userId)
       return locked
     })
-    await this.events.dispatchPending()
+    await this.events.dispatchPending({ consultationId: c.id })
     return this.record(result)
   }
 
@@ -326,7 +326,7 @@ export default class ConsultationService {
       await this.events.status(locked, trx, userId)
       return locked
     })
-    await this.events.dispatchPending()
+    await this.events.dispatchPending({ consultationId: c.id })
     await this.closures.attempt(c.tenant_id, c.id)
     return this.record(result)
   }

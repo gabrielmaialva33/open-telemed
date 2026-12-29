@@ -235,7 +235,7 @@ test.group('Durable video closure', () => {
     const closures = new VideoClosureService(video)
     const events = new ConsultationEventService()
     // Inspect durable event creation without delivering to an external destination.
-    events.dispatchPending = async () => {}
+    events.dispatchPending = async () => ({ pending: 0, enqueued: 0, ok: true })
     const hook = new LivekitWebhookService(events, closures)
     const finished = WebhookEvent.fromJson({
       id: randomUUID(),

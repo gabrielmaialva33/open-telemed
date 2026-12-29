@@ -57,6 +57,6 @@ export default class LivekitWebhookService {
       await this.events.audit(c, event.event, trx, undefined, { role })
     })
     if (retryClosure) await this.closures.attempt(Number(room[1]), Number(room[2]))
-    await this.events.dispatchPending()
+    await this.events.dispatchPending({ consultationId: Number(room[2]) })
   }
 }

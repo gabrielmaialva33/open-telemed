@@ -9,7 +9,9 @@ import AuditLog from '#modules/audits/models/audit_log'
 import type Consultation from '#modules/consultations/models/consultation'
 import Professional from '#modules/professionals/models/professional'
 import Tenant from '#modules/tenants/models/tenant'
-import DeliverConsultationWebhook from '#modules/consultations/jobs/deliver_consultation_webhook'
+import DeliverConsultationWebhook, {
+  WEBHOOK_MAX_ATTEMPTS,
+} from '#modules/consultations/jobs/deliver_consultation_webhook'
 
 export default class ConsultationEventService {
   async audit(
@@ -105,31 +107,75 @@ export default class ConsultationEventService {
     })
   }
 
-  async dispatchPending() {
-    const pending = await db
+  /**
+   * Hand committed deliveries to the queue. The outbox row is the source of truth: this never
+   * throws, and an unavailable queue delays the caller by at most `timeoutMs`. Requests pass their
+   * own consultation, so one clinic's backlog cannot hold back another clinic's events.
+   */
+  async dispatchPending({
+    consultationId,
+    timeoutMs = 2000,
+  }: { consultationId?: number; timeoutMs?: number } = {}) {
+    let pending = 0
+    let enqueued = 0
+    let timer: NodeJS.Timeout | undefined
+    const deadline = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new Error('Queue unavailable')), timeoutMs)
+    })
+    // Without this handler a deadline reached outside the race would be an unhandled rejection.
+    deadline.catch(() => {})
+    try {
+      const query = db
+        .from('webhook_deliveries')
+        .select('id')
+        .whereNull('delivered_at')
+        .where('attempts', '<', WEBHOOK_MAX_ATTEMPTS)
+        .orderBy('created_at')
+        .limit(5000)
+      if (consultationId !== undefined) query.where('consultation_id', consultationId)
+      const deliveries = await query
+      pending = deliveries.length
+      for (const delivery of deliveries) {
+        await Promise.race([this.enqueue(delivery.id), deadline])
+        enqueued++
+      }
+    } catch {
+      // The durable outbox can be replayed with telemed:maintenance or telemed:dispatch-webhooks.
+      logger.error(
+        { event: 'webhook_enqueue_failed', consultationId, pending, enqueued },
+        'Falha ao enfileirar webhooks'
+      )
+      return { pending, enqueued, ok: false }
+    } finally {
+      clearTimeout(timer)
+    }
+    return { pending, enqueued, ok: true }
+  }
+
+  /** Give deliveries that used up their attempts another full round. */
+  async reviveExhausted() {
+    const updated = await db
       .from('webhook_deliveries')
       .whereNull('delivered_at')
-      .orderBy('created_at')
-      .limit(100)
-    for (const delivery of pending) {
-      try {
-        await queue.dispatch(
-          DeliverConsultationWebhook,
-          { deliveryId: delivery.id },
-          {
-            jobId: delivery.id,
-            attempts: 6,
-            backoff: { type: 'exponential', delay: 1000 },
-            queueName: 'consultation-webhooks',
-          }
-        )
-      } catch {
-        // The durable outbox can be replayed with telemed:dispatch-webhooks.
-        logger.error(
-          { event: 'webhook_enqueue_failed', deliveryId: delivery.id },
-          'Falha ao enfileirar webhook'
-        )
+      .where('attempts', '>=', WEBHOOK_MAX_ATTEMPTS)
+      .update({ attempts: 0 })
+    return Number(updated)
+  }
+
+  private enqueue(deliveryId: string) {
+    return queue.dispatch(
+      DeliverConsultationWebhook,
+      { deliveryId },
+      {
+        // The id makes enqueueing idempotent while a job exists. Finished jobs must not linger,
+        // otherwise their id would silently swallow a later replay.
+        jobId: deliveryId,
+        removeOnComplete: true,
+        removeOnFail: true,
+        attempts: WEBHOOK_MAX_ATTEMPTS,
+        backoff: { type: 'exponential', delay: 5000 },
+        queueName: 'consultation-webhooks',
       }
-    }
+    )
   }
 }

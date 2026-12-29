@@ -18,6 +18,10 @@ export default class extends BaseSchema {
       table.integer('attempts').notNullable().defaultTo(0)
       table.timestamp('created_at')
     })
+    // Only unfinished rows are scanned, on every transition and health check.
+    this.schema.raw(
+      'CREATE INDEX webhook_deliveries_pending_index ON webhook_deliveries (consultation_id, created_at) WHERE delivered_at IS NULL'
+    )
   }
 
   async down() {
